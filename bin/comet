@@ -1,0 +1,12 @@
+#!/usr/bin/python3 -I
+# -I keeps Python packages of your own out of this.
+import sys
+from pathlib import Path
+
+# Nothing is written to a plugin's folder.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+from comet import cli  # noqa: E402
+
+sys.exit(cli())

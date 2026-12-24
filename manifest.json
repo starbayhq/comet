@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "starbay.comet",
+  "name": "Comet",
+  "version": "0.1.0",
+  "author": "Starbay",
+  "license": "MIT",
+  "description": "A modern cursor in black and gray, or in the colors of your theme",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Comet.qml"
+  },
+  "tags": [
+    "cursor",
+    "theme",
+    "hyprland"
+  ]
+}

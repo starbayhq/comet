@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    # Omarchy is Arch, so these are the libraries that Comet meets there.
+    container: archlinux:latest
+    steps:
+      - name: What Comet draws with, and what loads its cursors
+        run: pacman -Syu --noconfirm git python python-gobject python-cairo librsvg hyprcursor libxcursor
+
+      - uses: actions/checkout@v4
+
+      # The desktop tests need a graphics card and Omarchy, so they run by hand.
+      - name: Draw and load every cursor
+        run: cd tests && python3 -m unittest
