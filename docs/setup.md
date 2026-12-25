@@ -60,10 +60,11 @@ You get back the cursor you had. This removes the plugin, its cursor theme and t
 
 ### If something is left
 
-If you deleted Comet’s folder while Omarchy’s shell wasn’t running, nothing could bring your cursor back. This does it by hand, for the cursor that Omarchy comes with.
+If you deleted Comet’s folder while Omarchy’s shell wasn’t running, you can still restore your previous cursor. From a fresh copy of this repository, run `bin/comet default`. It reads the saved settings and removes only the themes Comet made.
+
+If you no longer have the saved settings, these commands bring back the cursor that comes with Omarchy.
 
 ```sh
-rm -r ~/.local/share/icons/Comet-* ~/.local/state/comet
 gsettings reset org.gnome.desktop.interface cursor-theme
 gsettings reset org.gnome.desktop.interface cursor-size
 hyprctl setcursor default 24

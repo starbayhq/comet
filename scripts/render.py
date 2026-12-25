@@ -16,6 +16,7 @@ gi.require_version("Rsvg", "2.0")
 from gi.repository import Rsvg  # noqa: E402
 
 import artwork  # noqa: E402
+from desktop import ABOUT  # noqa: E402
 
 # What the settings show, and how large each of it is.
 STRIP = ("default", "pointer", "text", "wait", "move", "nwse-resize", "copy")
@@ -146,13 +147,12 @@ def theme(folder, shape, looks, wanted, sizes):
     with ThreadPoolExecutor(min(os.cpu_count() or 1, 8)) as pool:
         list(pool.map(build, artwork.CURSORS))
     pictures(folder / "pictures", shape, looks)
-    about = "The cursors of Comet for Deck"
-    write(folder / "index.theme", f"[Icon Theme]\nName={folder.name}\nComment={about}\nInherits=Adwaita\n".encode())
+    write(folder / "index.theme", f"[Icon Theme]\nName={folder.name}\nComment={ABOUT}\nInherits=Adwaita\n".encode())
     for part in ("cursors", "hyprcursors", "."):
         settle(folder / part)
     # The drawings may only be passed on with these.
     for name in ("LICENSE", "NOTICE.md"):
         write(folder / name, (Path(__file__).resolve().parent.parent / name).read_bytes())
     # Hyprland finds the theme by this file, so it comes last.
-    write(folder / "manifest.hl", (f"name = {folder.name}\ndescription = {about}\nversion = 1.0\n"
+    write(folder / "manifest.hl", (f"name = {folder.name}\ndescription = {ABOUT}\nversion = 1.0\n"
                                    "cursors_directory = hyprcursors\n").encode())

@@ -112,6 +112,33 @@ class Undo(unittest.TestCase):
             self.assertEqual(own.read_text(), "[Icon Theme]\nInherits=Mine\n")
             self.assertTrue(other.exists())
 
+    def test_a_similar_name_does_not_make_a_theme_ours(self):
+        other = self.write(".local/share/icons/Comet-Blue/manifest.hl", "name = Comet-Blue\n")
+        similar = self.write(".local/share/icons/Comet-0123456789/index.theme", "[Icon Theme]\nName=My theme\n")
+        self.write("set.cursor-theme", "Comet-Blue\n")
+        self.comet("black")
+        self.comet("shape", "sharp")
+        self.comet("default")
+        self.assertEqual(self.now(), ("Comet-Blue", "30"))
+        self.assertEqual(other.read_text(), "name = Comet-Blue\n")
+        self.assertEqual(similar.read_text(), "[Icon Theme]\nName=My theme\n")
+
+    def test_a_collision_is_not_used_or_overwritten(self):
+        self.comet("black")
+        name = self.now()[0]
+        self.comet("default")
+        other = self.write(f".local/share/icons/{name}/manifest.hl", "name = Other\n")
+        for command in ("on", "apply"):
+            self.assertIn("can't replace", self.comet(command, works=False))
+            self.assertEqual(other.read_text(), "name = Other\n")
+            self.assertEqual(self.now(), ("Mine", "30"))
+
+    def test_restore_still_works_if_the_theme_has_gone(self):
+        self.comet("black")
+        (self.icons / self.now()[0]).rename(self.home / "moved")
+        self.comet("default")
+        self.assertEqual(self.now(), ("Mine", "30"))
+
     def test_apps_without_a_setting_get_it_too(self):
         self.comet("black")
         self.assertIn(f"Inherits={self.now()[0]},Adwaita", (self.icons / "default/index.theme").read_text())

@@ -9,12 +9,14 @@ from pathlib import Path
 import fcntl
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
 
 ID = "starbay.comet"
 PREFIX = "Comet-"
+ABOUT = "The cursors of Comet for Deck"
 HOME = Path.home()
 # hyprcursor and libXcursor both look here, whatever XDG_DATA_HOME says.
 ICONS = HOME / ".local/share/icons"
@@ -83,8 +85,28 @@ def write_state(state):
     write(STATE / "state.json", json.dumps(state, indent=2) + "\n")
 
 
+def made(name):
+    """The index stays with a retired theme even after its manifest is gone."""
+    if not re.fullmatch(PREFIX + "[0-9a-f]{10}", name):
+        return False
+    folder = ICONS / name
+    index = folder / "index.theme"
+    if folder.is_symlink() or index.is_symlink() or not index.is_file():
+        return False
+    try:
+        return index.read_text().startswith(f"[Icon Theme]\nName={name}\nComment={ABOUT}\n")
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def selected(name, state):
+    # A deleted theme can still be the one GTK is set to use.
+    live = state.get("live") or {}
+    return made(name) or (name == live.get("theme") and not (ICONS / name).exists())
+
+
 def themes():
-    return [path for path in ICONS.glob(PREFIX + "*") if path.is_dir() and not path.is_symlink()]
+    return [path for path in ICONS.glob(PREFIX + "*") if made(path.name)]
 
 
 def discard(folder):
@@ -118,7 +140,7 @@ def use(name, size):
     """Switches the desktop to a theme of ours that is in place."""
     state = read_state()
     before = setting("cursor-theme")
-    if not before.startswith(PREFIX):
+    if not selected(before, state):
         state["before"] = {"theme": before, "size": int(setting("cursor-size"))}
     # From here on, the way back is known.
     write_state(state)
@@ -144,8 +166,10 @@ def use(name, size):
 
 def restore():
     """Takes every trace of Comet off the desktop. Its settings stay."""
-    before = read_state().get("before") or {}
+    state = read_state()
+    before = state.get("before") or {}
     theme, size = before.get("theme") or "default", before.get("size") or 24
+    in_use = selected(setting("cursor-theme"), state)
     # Before Hyprland switches, because it may choose from the themes it finds.
     for ours in themes():
         discard(ours)
@@ -154,7 +178,7 @@ def restore():
         DEFAULT.unlink()
         if not any(DEFAULT.parent.iterdir()):
             DEFAULT.parent.rmdir()
-    if setting("cursor-theme").startswith(PREFIX):
+    if in_use:
         setting("cursor-size", size)
         setting("cursor-theme", theme)
         if "HYPRLAND_INSTANCE_SIGNATURE" in os.environ:

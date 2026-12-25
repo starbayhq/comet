@@ -130,7 +130,10 @@ def apply(config, again=False):
         return
     name, size, plan = recipe(config)
     live = {"theme": name, "size": size, "session": os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")}
-    ready = (desktop.ICONS / name / "manifest.hl").exists()
+    folder = desktop.ICONS / name
+    if (folder.exists() or folder.is_symlink()) and not desktop.made(name):
+        raise Problem(f"Comet can't replace {folder}. It belongs to another theme.")
+    ready = (folder / "manifest.hl").exists()
     if (ready and not again and desktop.read_state().get("live") == live
             and desktop.setting("cursor-theme") == name and desktop.setting("cursor-size") == str(size)):
         return
