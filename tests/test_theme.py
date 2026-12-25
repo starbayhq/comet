@@ -51,6 +51,18 @@ class Theme(unittest.TestCase):
                     if cursor.delay:
                         self.assertEqual(len({frame["hash"] for frame in here}), cursor.frames, "it moves")
 
+    def test_pointing_on_two_displays(self):
+        # A 20 px hand at 125% and 200%. Only a small range of fractions
+        # puts the fingertip on pixel 8 at one scale and 14 at the other.
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home) / ".local/share/icons/Comet-test"
+            render.theme(folder, "rounded", (palette.look("black"),) * 3, [25, 40], [20, 25, 32, 40, 60, 80])
+            wanted = [("pointer", 25), ("pointer", 40)]
+            for library in ("hyprcursor", "xcursor"):
+                with self.subTest(library=library):
+                    frames = native(library, home, "Comet-test", wanted)
+                    self.assertEqual([images[0]["hot"] for images in frames], [[8, 2], [14, 3]])
+
     def test_no_size_is_without_an_image(self):
         """Hyprland asks for 0 as it starts, and crashes without an image."""
         wanted = [(name, size) for name in ("left_ptr", "default", "wait") for size in (0, 1, 23, 25, 40, 500)]

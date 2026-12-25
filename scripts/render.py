@@ -2,6 +2,7 @@
 for GTK and X11 (Xcursor). Every size is drawn on its own, never resized."""
 
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 import io
 import os
@@ -43,15 +44,20 @@ def hot_spot(cursor, size):
 
 
 def fraction(pixels, wanted):
-    """One hot spot for all sizes, which hyprcursor rounds to a pixel. This one is
-    right at the `wanted` sizes, and as close as it can be at the others."""
-    def right(share):
+    """One hot spot for all sizes. Prefer the displays in use, then the others."""
+    def error(share):
         off = {size: abs(int(share * size + 0.5) - pixel) for size, pixel in pixels.items()}
-        return [-sum(off[size] for size in wanted), -max(off.values()), -sum(off.values())]
+        return sum(off[size] for size in wanted), max(off.values()), sum(off.values())
 
-    # Each size leaves a little room, so try both ends of it too.
-    return max(((pixel + room) / size for size, pixel in pixels.items() for room in (0, -0.4, 0.4) if pixel + room >= 0),
-               key=right)
+    # Hyprcursor rounds at half pixels. Between consecutive boundaries every
+    # size rounds the same way, so even a narrow overlap needs just one try.
+    centers = [pixel / size for size, pixel in pixels.items()]
+    low, high = min(centers), max(centers)
+    boundaries = {0, 1}
+    for size in pixels:
+        first, last = int(low * size + 0.5), int(high * size + 0.5)
+        boundaries.update((n + 0.5) / size for n in range(first - 1, last + 1) if 0 <= n < size)
+    return min((round((a + b) / 2, 6) for a, b in pairwise(sorted(boundaries))), key=error)
 
 
 def xcursor(cursor, images):

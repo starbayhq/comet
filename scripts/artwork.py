@@ -47,8 +47,8 @@ class Line(NamedTuple):
 
 class Part(NamedTuple):
     shapes: list
-    # Lines in the color of the edge, on top.
-    cuts: list = []
+    # Details inside that outline, with no edge of their own.
+    details: list = []
     turn: str = ""
     # A line from one point through another, with a light side on its left.
     split: tuple = ()
@@ -204,7 +204,8 @@ def tiny_badge(g, color, sign):
     lines = {menu: "m-1.65 -2h3.3m-3.3 2h3.3m-3.3 2h3.3", link: "m-2 2l4 -4m-3 0h3v3",
              question: "m-1 -2h2v2h-1m0 2v.05"}[sign]
     path = re.sub(r"-?[\d.]+", lambda number: f"{float(number[0]) * pixel:.4f}", lines)
-    return Part([Area(disc(middle, middle, 4.15 * pixel), color)], [Line(f"M{middle} {middle}{path}", pixel)], soft=True)
+    line = Line(f"M{middle} {middle}{path}", pixel, "edge")
+    return Part([Area(disc(middle, middle, 4.15 * pixel), color)], [line], soft=True)
 
 
 def badge(g, color, sign):
@@ -214,7 +215,7 @@ def badge(g, color, sign):
     width = g.whole(SIGNS[sign])
     middle, radius = round_sign(g, g.pixels(SIGNS[sign]) % 2)
     # Curves need no whole width, and are easier to read without one.
-    line = Line(f"M{middle} {middle}" + sign(g, width), SIGNS[sign] if sign is question else width)
+    line = Line(f"M{middle} {middle}" + sign(g, width), SIGNS[sign] if sign is question else width, "edge")
     return Part([Area(disc(middle, middle, radius), color)], [line], soft=True)
 
 
@@ -224,7 +225,7 @@ def orbit(turn, x, y, radius, width):
         angle = turn * tau - back
         return x + (radius + off) * cos(angle), y + (radius + off) * sin(angle)
 
-    steps = [step / 24 for step in range(25)]
+    steps = [step / 48 for step in range(49)]
     outside = [on(step * 4.9, (1 - step) ** 0.8 * width / 2) for step in steps]
     inside = [on(step * 4.9, -((1 - step) ** 0.8) * width / 2) for step in reversed(steps)]
     return [Area(f"M{at(*outside, *inside)}Z", "tail"), Area(disc(*on(0, 0), width / 2))]
@@ -234,7 +235,9 @@ def busy(g, turn):
     """The comet on a ring that you can look through."""
     width = g.whole(4.6)
     radius = (g.across(21.8) - width) / 2
-    return Part([Line(disc(16, 16, radius), width, "edge"), *orbit(turn, 16, 16, radius, width)], soft=True)
+    # Only the ring gets an outline. Stroking the moving head as well makes the
+    # inner and outer edges of the ring shimmer as it passes.
+    return Part([Line(disc(16, 16, radius), width, "edge")], orbit(turn, 16, 16, radius, width), soft=True)
 
 
 def small_busy(g, turn):
@@ -242,7 +245,7 @@ def small_busy(g, turn):
     middle, radius = round_sign(g, 0)
     width = max(2.9, 2 / g.scale)
     comet = orbit(turn, middle, middle, radius - width / 2, width)
-    return Part([Area(disc(middle, middle, radius), "edge"), *comet], soft=True)
+    return Part([Area(disc(middle, middle, radius), "edge")], comet, soft=True)
 
 
 class Hand(NamedTuple):
@@ -499,7 +502,7 @@ CURSORS = [Cursor(name, hot, parts, aliases.split(), FRAMES if name in ("wait", 
     ("target", middle, drawn(target), "dotbox dot_box_mask draped_box icon circle"),
     ("pencil", lambda g: (g.pixel(4.8), g.pixel(27.2)), lambda g, _: [Part(
         [Corners([(4.6, 27.4), (6.8, 20.4), (20.6, 6.6), (25.4, 11.4), (11.6, 25.2)], [0.8, 0.8, 1.7, 1.7, 0.8])],
-        [Line("M7.2 20.4L11.6 24.8M17.6 9.6L22.4 14.4", g.whole(1.1))])], "draft"),
+        [Line("M7.2 20.4L11.6 24.8M17.6 9.6L22.4 14.4", g.whole(1.1), "edge")])], "draft"),
     ("not-allowed", middle, lambda g, _: forbidden(g), "crossed_circle forbidden"),
     ("X_cursor", middle, lambda g, _: [Part([Line("M9 9L23 23M23 9L9 23", 4.4)])], "x-cursor pirate kill"),
     ("zoom-in", in_lens, lambda g, _: lens(g, plus), "zoom_in f41c0e382c94c0958e07017e42b00462"),
@@ -565,5 +568,5 @@ def paint_part(part, colors, look, shape, edge):
                 f'<path d="M{2 * x - to_x:.3f} {2 * y - to_y:.3f}L{far[0]:.3f} {far[1]:.3f}L99 {y}Z" fill="{right}"/></g>']
     else:
         svg += [draw(shape, colors, round_) for shape in part.shapes]
-    svg += [draw(cut._replace(color="edge"), colors, round_) for cut in part.cuts]
+    svg += [draw(detail, colors, round_) for detail in part.details]
     return "".join(svg) + "</g>"

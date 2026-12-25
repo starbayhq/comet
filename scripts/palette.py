@@ -7,7 +7,7 @@ import re
 import tomllib
 
 BLACK, WHITE = (0, 0, 0), (255, 255, 255)
-# Black for the fill or the edge, and the gray beside it.
+# Black for the fill and the gray beside it.
 INK, GRAY = (0x14, 0x14, 0x14), (0x66, 0x66, 0x66)
 # How far the two sides of an arrow in color are apart, at most.
 SIDES = 1.6
@@ -105,8 +105,8 @@ def look(color, theme=None, plain=False):
         signs = {sign: named(theme, sign, NUMBERED[sign], fallback=hex_color(SIGNS[sign])) for sign in SIGNS}
     else:
         fill = INK if color == "black" else rgb(color)
-        # Whichever shows best, so that a cursor in any color shows anywhere.
-        edge = max((INK, WHITE), key=lambda c: contrast(c, fill))
+        # Pure black or white gives even midtones at least 4.5 to 1.
+        edge = max((BLACK, WHITE), key=lambda c: contrast(c, fill))
         light, signs = WHITE, SIGNS
 
     # The light comes from the upper left, as in Starbay's marks.

@@ -31,11 +31,12 @@ class Palette(unittest.TestCase):
                 self.shows(look("theme", theme), 4.5)
 
     def test_any_color_of_your_own(self):
-        for value in ("#000000", "#ffffff", "#808080", "#ff0000", "#1e282b", "#e06c75", "#0000ff", "#00ff00"):
+        for value in ("#000000", "#ffffff", "#767676", "#777777", "#787878", "#808080",
+                      "#ff0000", "#1e282b", "#e06c75", "#0000ff", "#00ff00"):
             with self.subTest(value):
                 found = look(value)
                 self.assertEqual(found.fill, value)
-                self.shows(found, 3)
+                self.shows(found, 4.5)
 
     def test_there_are_always_two_sides(self):
         for value in ("#000000", "#141414", "#ffffff", "#f5f5f5"):

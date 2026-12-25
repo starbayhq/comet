@@ -39,7 +39,7 @@ If there is a mistake in the file, a notification tells you what it is, and your
 Your cursor has to stand out from what is under it, so Comet doesn’t only copy colors.
 
 - **Match theme** takes your theme’s accent for the cursor and its background for the edge. If the two are too close, it makes the accent lighter or darker until the contrast is at least 4.5 to 1.
-- **Your own color** stays exactly as you chose it. The edge is black or white, whichever shows better.
+- **Your own color** stays exactly as you chose it. A black or white edge keeps the contrast at 4.5 to 1 or higher.
 - **The second side of the arrow** differs more from the edge than the first, unless the first is already close to black or white. In a dark theme it is lighter, toward your theme’s brightest text color. In a light theme it is a darker shade of the accent.
 - **The comet** that circles while something is busy has a tail in the color of the second side.
 - **Signs**, such as the green plus while you copy, are always red, green or blue, because the colors mean something. When you match your theme, these are your theme’s own red, green and blue.

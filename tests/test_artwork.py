@@ -184,6 +184,15 @@ class Artwork(unittest.TestCase):
     def test_the_comet_goes_around(self):
         moving = {cursor.name: cursor.frames for cursor in artwork.CURSORS if cursor.delay}
         self.assertEqual(moving, {"wait": artwork.FRAMES, "progress": artwork.FRAMES})
+        # The comet moves inside a steady outline, even at the smallest sizes.
+        for cursor in artwork.CURSORS:
+            if cursor.name not in moving:
+                continue
+            for size in (16, 24, 38, 96, 384):
+                with self.subTest(cursor=cursor.name, size=size):
+                    frames = artwork.paint(cursor, LOOKS["black"], "rounded", size)
+                    outlines = {bytes(render.draw(frame, size).get_data())[3::4] for frame in frames}
+                    self.assertEqual(len(outlines), 1)
 
 
 if __name__ == "__main__":
