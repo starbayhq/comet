@@ -139,18 +139,25 @@ def publish(name, build):
 def use(name, size):
     """Switches the desktop to a theme of ours that is in place."""
     state = read_state()
+    live = state.get("live") or {}
     before = setting("cursor-theme")
-    if not selected(before, state):
-        state["before"] = {"theme": before, "size": int(setting("cursor-size"))}
-    # From here on, the way back is known.
-    write_state(state)
-    hyprland(name, size)
+    try:
+        if not selected(before, state):
+            state["before"] = {"theme": before, "size": int(setting("cursor-size"))}
+        write_state(state)
+        hyprland(name, size)
+    except BaseException:
+        if name not in (before, live.get("theme")):
+            discard(ICONS / name)
+        raise
+
+    # The desktop can now be using this theme. Keep it, and its ownership
+    # information, even if a later write fails before we record it as live.
     setting("cursor-size", size)
     setting("cursor-theme", name)
     if default_is_ours() or not DEFAULT.parent.exists():
         write(DEFAULT, f"{MARK}[Icon Theme]\nName=Default\nInherits={name},Adwaita\n")
 
-    live = state.get("live") or {}
     if live.get("theme") != name:
         state["last"] = live.get("theme")
     state["live"] = {"theme": name, "size": size, "session": os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")}

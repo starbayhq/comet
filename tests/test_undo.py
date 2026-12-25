@@ -92,6 +92,23 @@ class Undo(unittest.TestCase):
         self.comet("black", works=False)
         self.assertEqual((self.now(), self.seen()), (("Mine", "30"), []))
 
+    def test_failure_after_gtk_switches_keeps_the_selected_theme_and_the_way_back(self):
+        # An existing, dangling link prevents writing default/index.theme.
+        self.icons.mkdir(parents=True)
+        default = self.icons / "default"
+        default.symlink_to(self.home / "missing")
+        self.comet("black", works=False)
+        self.assertIn(self.now()[0], self.seen())
+        # Even if the shell's automatic retry fails earlier this time.
+        self.write("broken", "")
+        self.assertTrue(json.loads(self.comet("sync"))["error"])
+        self.assertIn(self.now()[0], self.seen())
+        (self.home / "broken").unlink()
+        self.comet("default")
+        self.assertEqual(self.now(), ("Mine", "30"))
+        self.assertEqual(self.asked()[-1], "setcursor Mine 30")
+        self.assertTrue(default.is_symlink())
+
     def test_nothing_is_done_twice(self):
         self.comet("sync")
         asked = self.asked()

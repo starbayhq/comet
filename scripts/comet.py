@@ -144,12 +144,7 @@ def apply(config, again=False):
             raise Problem(f"Comet can't draw ({missing}). Install what it needs with: "
                           "omarchy pkg add python-gobject python-cairo librsvg") from None
         desktop.publish(name, lambda folder: render.theme(folder, **plan))
-    try:
-        desktop.use(name, size)
-    except BaseException:
-        if (desktop.read_state().get("live") or {}).get("theme") != name:
-            desktop.discard(desktop.ICONS / name)
-        raise
+    desktop.use(name, size)
 
 
 def status(error=None):
