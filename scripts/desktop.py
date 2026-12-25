@@ -25,7 +25,7 @@ ICONS = HOME / ".local/share/icons"
 DEFAULT = ICONS / "default/index.theme"
 MARK = "# Made by Comet for Deck\n"
 STATE = HOME / ".local/state/comet"
-# Names the folder a theme is being built in, for as long as it is there.
+# Names each folder a theme is being built in, for as long as it is there.
 BUILDING = STATE / "building"
 SCHEMA = "org.gnome.desktop.interface"
 
@@ -126,22 +126,31 @@ def default_is_ours():
 
 
 def clear_building():
-    """Removes the folder of a run that ended or was cut off, and no other."""
+    """Removes the folder of a run that ended or was cut off, and no other.
+    Gives the names of those it couldn't remove, to try again next time."""
     try:
-        name = BUILDING.read_text().strip()
+        names = BUILDING.read_text().split()
     except (FileNotFoundError, UnicodeDecodeError):
-        return
-    if re.fullmatch(r"\.comet-[0-9a-f]{16}", name):
-        shutil.rmtree(ICONS / name, ignore_errors=True)
-    BUILDING.unlink()
+        names = []
+    left = []
+    for name in names:
+        if re.fullmatch(r"\.comet-[0-9a-f]{16}", name):
+            shutil.rmtree(ICONS / name, ignore_errors=True)
+            if os.path.lexists(ICONS / name):
+                left.append(name)
+    if left:
+        write(BUILDING, "\n".join(left) + "\n")
+    else:
+        BUILDING.unlink(missing_ok=True)
+    return left
 
 
 def publish(name, build):
     """Has a theme built out of sight, and only then moves it in place."""
-    clear_building()
+    left = clear_building()
     staging = ICONS / f".comet-{secrets.token_hex(8)}"
     # Named first, so that the next run finds it wherever this one is cut off.
-    write(BUILDING, staging.name + "\n")
+    write(BUILDING, "\n".join([*left, staging.name]) + "\n")
     try:
         staging.mkdir(parents=True)
         build(staging / name)

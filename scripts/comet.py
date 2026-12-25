@@ -214,21 +214,28 @@ def links():
 
 
 def command_is_ours():
-    """Whether the link leads to a Comet: this one, another, or one that was moved."""
+    """Whether the link leads to a Comet, or to where the plugin was before it was
+    moved or removed. Any other link that leads nowhere can be yours."""
     if not COMMAND.is_symlink():
         return False
     target = COMMAND.resolve()
     if target.parts[-2:] != ("bin", "comet"):
         return False
+    folder = target.parent.parent
     try:
-        return json.loads((target.parent.parent / "manifest.json").read_text())["id"] == ID
+        if json.loads((folder / "manifest.json").read_text())["id"] == ID:
+            return True
     except (OSError, ValueError, KeyError, TypeError):
-        return not target.exists()
+        pass
+    return folder in {path.resolve() for path in (PLUGINS / ID, *PLUGINS.glob(ID + "*"))}
 
 
 def install():
     if not shell("shell", "listPlugins"):
         raise Problem("Omarchy's shell isn't running.")
+    # First, because the old plugin link says where a moved checkout was.
+    right = COMMAND.is_symlink() and COMMAND.resolve() == ROOT / "bin/comet"
+    replace = command_is_ours() or not (COMMAND.exists() or COMMAND.is_symlink())
     plugin = PLUGINS / ID
     if ROOT.parent != PLUGINS and not links():
         if plugin.is_symlink():
@@ -238,12 +245,12 @@ def install():
         PLUGINS.mkdir(parents=True, exist_ok=True)
         plugin.symlink_to(ROOT)
         print(f"Linked {plugin} to {ROOT}")
-    if command_is_ours() or not (COMMAND.exists() or COMMAND.is_symlink()):
+    if replace and not right:
         COMMAND.parent.mkdir(parents=True, exist_ok=True)
         COMMAND.unlink(missing_ok=True)
         COMMAND.symlink_to(ROOT / "bin/comet")
         print(f"Linked {COMMAND}")
-    else:
+    elif not replace:
         print(f"Kept your own {COMMAND}. For this one, run {ROOT / 'bin/comet'}")
 
     shell("shell", "rescanPlugins")

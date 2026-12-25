@@ -174,6 +174,18 @@ class Undo(unittest.TestCase):
             self.write(building, left.name + "\n")
             self.comet(command)
             self.assertFalse(left.exists() or (self.home / building).exists(), command)
+        # One that can't be removed yet is not forgotten.
+        stuck = self.write(".local/share/icons/.comet-fedcba9876543210/Comet-1/index.theme", "").parent
+        self.write(building, stuck.parent.name + "\n")
+        if os.geteuid():
+            stuck.chmod(0o500)
+            self.addCleanup(lambda: stuck.exists() and stuck.chmod(0o700))
+            for command in "black", "default":
+                self.comet(command)
+                self.assertEqual((self.home / building).read_text(), stuck.parent.name + "\n", command)
+            stuck.chmod(0o700)
+        self.comet("black")
+        self.assertFalse(stuck.exists() or (self.home / building).exists())
         own = self.write(".local/share/icons/Mine/index.theme", "mine")
         for name in "Mine", "../icons/Mine", ".comet-0123456789abcdef/../Mine", "":
             self.write(building, name)
@@ -187,21 +199,26 @@ class Undo(unittest.TestCase):
 """).chmod(0o755)
         (self.home / ".config/omarchy/plugins/starbay.comet/manifest.json").unlink()
         (self.home / ".config/omarchy/plugins/starbay.comet").rmdir()
-        command, ours = self.home / ".local/bin/comet", ROOT / "bin/comet"
+        command, ours, plugin = self.home / ".local/bin/comet", ROOT / "bin/comet", self.home / ".config/omarchy/plugins/starbay.comet"
         command.parent.mkdir(parents=True)
         self.write("copy/manifest.json", '{"id": "starbay.comet"}')
         self.write("other/manifest.json", '{"id": "someone.comet"}')
         for file in "copy/bin/comet", "other/bin/comet", "tool":
             self.write(file, "")
-        for target, kept in (None, False), (ours, False), ("copy/bin/comet", False), ("moved/bin/comet", False), \
-                            ("other/bin/comet", True), ("tool", True), ("gone", True):
+        for target, kept in (None, False), (ours, False), ("copy/bin/comet", False), (plugin / "bin/comet", False), \
+                            ("moved/bin/comet", False), ("other/bin/comet", True), ("tool", True), ("gone", True), \
+                            ("unplugged/bin/comet", True):
             with self.subTest(target):
                 command.unlink(missing_ok=True)
                 if target:
                     command.symlink_to(self.home / target)
+                if target == "moved/bin/comet":
+                    plugin.symlink_to(self.home / "moved")
+                made = command.lstat().st_ino if target else None
                 said = self.comet("install")
                 self.assertEqual(command.readlink(), self.home / target if kept else ours)
                 self.assertEqual("Kept your own" in said, kept)
+                self.assertEqual(command.lstat().st_ino == made, kept or target == ours, "a link that is right stays")
                 self.comet("uninstall")
                 self.assertEqual(command.is_symlink(), kept)
 
