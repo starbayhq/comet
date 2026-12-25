@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Pick a color directly from your theme’s palette, enter a custom hex color or follow the theme as it changes.
+- Hover over a preview to try the cursor at its real size. Choose **Auto** to use your desktop size again. Keyboard changes now save even if you close the panel straight away.
+- The busy cursor keeps a steady outline. Pointing is more precise across displays with different scales, and custom colors have at least 4.5 to 1 contrast against their edge.
+- Comet checks which themes it made before replacing or removing them. Other themes with similar names stay in place.
+
 ## 0.1.0
 
 The first release of Comet for Deck. [Whose work is in it](NOTICE.md).
