@@ -5,6 +5,11 @@ until(lambda: "comet-settings" in layers())
 time.sleep(0.8)
 picture("settings-theme")
 
+# Looking at Custom and leaving an incomplete edit must keep following the theme.
+click(452, 279)()
+stays(lambda: sh("wtype abc -k Tab"))
+assert settings()["color"] == "theme" and not status()["error"]
+
 changes(click(82, 241)); assert settings()["color"] == "black"
 changes(click(194, 374)); assert settings()["shape"] == "sharp"
 changes(click(442, 374)); assert settings()["finish"] == "plain"
@@ -20,7 +25,8 @@ assert settings()["color"] == status()["swatches"][1] and not status()["error"]
 changes(lambda: sh("wtype 080")); assert settings()["color"] == "#f08080"
 changes(lambda: sh("wtype -M ctrl -k a -m ctrl '#1a8F93'")); assert settings()["color"] == "#1a8f93"
 changes(click(352, 241)); assert settings()["color"] == "theme"
-changes(click(452, 279)); assert settings()["color"] == "#1a8f93"
+click(452, 279)()
+changes(lambda: sh("wtype -k Return")); assert settings()["color"] == "#1a8f93"
 picture("settings-custom")
 # The slider.
 card = layers()["comet-settings"]

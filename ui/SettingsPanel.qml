@@ -14,8 +14,7 @@ PanelWindow {
   readonly property var now: comet.now
   readonly property var colors: now.swatches || []
   readonly property bool fixed: (now.color || "").startsWith("#")
-  readonly property string choice: !fixed ? now.color || "black"
-    : editing || !colors.includes(now.color) ? "custom" : "palette"
+  readonly property string choice: !fixed ? now.color || "black" : colors.includes(now.color) ? "palette" : "custom"
   property bool editing: false
   property string lastCustom: ""
   function t(key) { return panel.comet.t(key) }
@@ -30,9 +29,9 @@ PanelWindow {
     change("color", color)
   }
   function customize() {
+    // Opening the field or abandoning a partial edit must leave Match theme on.
     editing = true
-    change("color", lastCustom || (fixed ? now.color : now.fill) || "#ffab73")
-    custom.edit()
+    custom.edit(lastCustom || (fixed ? now.color : now.fill) || "#ffab73")
   }
   function close() { panel.comet.open = false }
   function picture(name) { return panel.comet.answer.pictures ? "file://" + panel.comet.answer.pictures + "/" + name + ".png" : "" }
@@ -154,7 +153,7 @@ PanelWindow {
       Setting {
         label: panel.t("color")
         value: panel.fixed ? panel.now.color : panel.now.fill || ""
-        hint: panel.t("color." + panel.choice + ".hint")
+        hint: panel.t("color." + (panel.editing ? "custom" : panel.choice) + ".hint")
         Column {
           width: parent.width
           spacing: Look.px(10)
@@ -195,10 +194,12 @@ PanelWindow {
             }
             Field {
               id: custom
-              visible: panel.choice === "custom"
-              value: visible ? panel.now.color : ""
+              visible: panel.editing || panel.choice === "custom"
+              value: panel.fixed ? panel.now.color : panel.now.fill || ""
+              onFinished: panel.editing = false
               onEntered: function(color) {
                 panel.editing = true
+                panel.lastCustom = color
                 panel.change("color", color)
               }
             }
@@ -420,7 +421,11 @@ PanelWindow {
     id: field
     property string value
     signal entered(string color)
-    function edit() { input.forceActiveFocus() }
+    signal finished()
+    function edit(color) {
+      input.text = color
+      input.forceActiveFocus()
+    }
     function asColor(text) {
       return /^#?[0-9a-f]{6}$/i.test(text) ? "#" + text.slice(-6).toLowerCase() : ""
     }
@@ -448,13 +453,18 @@ PanelWindow {
       selectedTextColor: color
       font.family: Look.fontFamily
       font.pixelSize: Style.font.body
-      onTextEdited: {
+      function commit() {
         var next = field.asColor(text)
         if (next) field.entered(next)
       }
+      onTextEdited: commit()
+      onAccepted: commit()
       onActiveFocusChanged: {
         if (activeFocus) Qt.callLater(input.selectAll)
-        else text = field.value
+        else {
+          text = field.value
+          field.finished()
+        }
       }
       Keys.onEscapePressed: panel.close()
     }
