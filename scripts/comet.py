@@ -133,9 +133,11 @@ def apply(config, again=False):
     folder = desktop.ICONS / name
     if (folder.exists() or folder.is_symlink()) and not desktop.made(name):
         raise Problem(f"Comet can't replace {folder}. It belongs to another theme.")
+    # Know what to restore before making another theme visible to Hyprland.
+    before = desktop.setting("cursor-theme")
     ready = (folder / "manifest.hl").exists()
     if (ready and not again and desktop.read_state().get("live") == live
-            and desktop.setting("cursor-theme") == name and desktop.setting("cursor-size") == str(size)):
+            and before == name and desktop.setting("cursor-size") == str(size)):
         return
     if again or not ready:
         try:
@@ -144,7 +146,7 @@ def apply(config, again=False):
             raise Problem(f"Comet can't draw ({missing}). Install what it needs with: "
                           "omarchy pkg add python-gobject python-cairo librsvg") from None
         desktop.publish(name, lambda folder: render.theme(folder, **plan))
-    desktop.use(name, size)
+    desktop.use(name, size, before)
 
 
 def status(error=None):

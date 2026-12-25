@@ -92,6 +92,13 @@ class Undo(unittest.TestCase):
         self.comet("black", works=False)
         self.assertEqual((self.now(), self.seen()), (("Mine", "30"), []))
 
+    def test_no_theme_is_published_if_gtk_cannot_say_what_to_restore(self):
+        self.write("bin/gsettings", "#!/bin/bash\nexit 1\n")
+        self.comet("black", works=False)
+        self.comet("shape", "sharp", works=False)
+        self.assertEqual(self.seen(), [])
+        self.assertFalse((self.home / "hyprctl.log").exists())
+
     def test_failure_after_gtk_switches_keeps_the_selected_theme_and_the_way_back(self):
         # An existing, dangling link prevents writing default/index.theme.
         self.icons.mkdir(parents=True)

@@ -136,11 +136,10 @@ def publish(name, build):
         shutil.rmtree(STAGING, ignore_errors=True)
 
 
-def use(name, size):
+def use(name, size, before):
     """Switches the desktop to a theme of ours that is in place."""
     state = read_state()
     live = state.get("live") or {}
-    before = setting("cursor-theme")
     try:
         if not selected(before, state):
             state["before"] = {"theme": before, "size": int(setting("cursor-size"))}
