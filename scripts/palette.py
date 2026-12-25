@@ -120,9 +120,18 @@ def look(color, theme=None, plain=False):
 
 def swatches(theme):
     """The theme's own colors, to pick one from. The accent comes first."""
-    names = (("accent", "color4"), ("red", "color1"), ("yellow", "color3"), ("green", "color2"),
-             ("cyan", "color6"), ("blue", "color4"), ("magenta", "color5"), ("foreground", "color7"))
-    return list(dict.fromkeys(hex_color(named(theme, *pair)) for pair in names if any(map(theme.get, pair))))
+    names = (("accent", "color4"), ("red", "color1"), ("orange",), ("yellow", "color3"),
+             ("green", "color2"), ("cyan", "color6"), ("blue", "color4"), ("magenta", "color5"),
+             ("brown",), ("foreground", "color7"), ("background", "color0"))
+    colors = []
+    for choices in names:
+        try:
+            color = hex_color(named(theme, *choices))
+        except ValueError:
+            continue  # A missing or malformed swatch shouldn't hide the others.
+        if color not in colors:
+            colors.append(color)
+    return colors
 
 
 def current():

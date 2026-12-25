@@ -54,7 +54,7 @@ Hover over any cursor in the preview to try it at your current size.
 
 | Setting | What you can choose |
 | --- | --- |
-| Color | Black and gray, the colors of your theme, or a color of your own |
+| Color | Black and gray, match your theme, pick a swatch from its palette or enter a custom color |
 | Shape | Rounded or sharp |
 | Arrow | Two-tone, or plain |
 | Size | From 16 to 96 pixels, or Auto to follow your desktop |

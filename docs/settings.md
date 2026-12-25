@@ -2,7 +2,8 @@
 
 Open the settings with `comet settings`. Hover over a cursor in the preview to try it at its real size. Changes save automatically.
 
-- Under **Your own**, pick a swatch or enter six hex digits, with or without `#`. You can compare it with the other colors and come back to your pick while the panel is open.
+- The swatches come from your active Omarchy theme. Pick one to keep that color even when the palette changes. **Match theme** follows the accent instead.
+- Choose **Custom…** to enter six hex digits, with or without `#`. Comet remembers your custom color while the panel is open.
 - Drag the **Size** slider or focus it with Tab. Left and Right change the size by one pixel. Home and End take you to 16 and 96. **Auto** follows your desktop size.
 
 ## Commands

@@ -38,7 +38,8 @@ Rectangle {
   color: swatch || Util.alpha(Look.foreground, (chosen ? 0.12 : outlined ? 0.06 : 0)
     + (pointer.pressed ? 0.14 : pointer.containsMouse ? 0.08 : 0))
   border.width: chosen && (swatch || pictured) ? Look.px(2) : outlined ? 1 : 0
-  border.color: chosen ? (swatch ? Look.foreground : Look.accent) : Util.alpha(Look.foreground, 0.15)
+  border.color: chosen ? (swatch ? Look.foreground : Look.accent)
+    : Util.alpha(Look.foreground, swatch && pointer.containsMouse ? 0.75 : 0.15)
 
   Label {
     anchors.centerIn: parent

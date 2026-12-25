@@ -74,6 +74,11 @@ class Palette(unittest.TestCase):
 
     def test_swatches(self):
         self.assertEqual(palette.swatches(NIGHT)[:3], ["#ffab73", "#fb948e", "#e6bf7c"])
+        theme = NIGHT | {"orange": "#FFAA55", "brown": "#794A38", "cyan": "bad", "blue": "#ffAB73"}
+        self.assertEqual(palette.swatches(theme),
+                         ["#ffab73", "#fb948e", "#ffaa55", "#e6bf7c", "#a7c489", "#794a38", "#1e282b"])
+        self.assertEqual(palette.swatches({"color0": "#111111", "color4": "#223344", "color1": "#ff0000"}),
+                         ["#223344", "#ff0000", "#111111"])
         self.assertEqual(palette.swatches({}), [])
 
 

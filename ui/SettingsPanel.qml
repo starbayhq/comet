@@ -12,18 +12,27 @@ PanelWindow {
 
   required property var comet
   readonly property var now: comet.now
-  readonly property string choice: now.color === "black" || now.color === "theme" ? now.color : "own"
-  property string ownColor: ""
+  readonly property var colors: now.swatches || []
+  readonly property bool fixed: (now.color || "").startsWith("#")
+  readonly property string choice: !fixed ? now.color || "black"
+    : editing || !colors.includes(now.color) ? "custom" : "palette"
+  property bool editing: false
+  property string lastCustom: ""
   function t(key) { return panel.comet.t(key) }
   function change(name, value, defer) {
     var settings = {}
     settings[name] = value
     if (panel.now[name] !== value) panel.comet.change(settings, defer)
   }
-  function pickColor(mode) {
-    if (choice === mode) return
-    if (choice === "own") ownColor = now.color
-    change("color", mode === "own" ? ownColor || now.swatches[0] || "#ffab73" : mode)
+  function pickColor(color) {
+    if (choice === "custom") lastCustom = now.color
+    editing = false
+    change("color", color)
+  }
+  function customize() {
+    editing = true
+    change("color", lastCustom || (fixed ? now.color : now.fill) || "#ffab73")
+    custom.edit()
   }
   function close() { panel.comet.open = false }
   function picture(name) { return panel.comet.answer.pictures ? "file://" + panel.comet.answer.pictures + "/" + name + ".png" : "" }
@@ -144,6 +153,7 @@ PanelWindow {
 
       Setting {
         label: panel.t("color")
+        value: panel.fixed ? panel.now.color : panel.now.fill || ""
         hint: panel.t("color." + panel.choice + ".hint")
         Column {
           width: parent.width
@@ -152,10 +162,10 @@ PanelWindow {
             width: parent.width
             spacing: Look.px(6)
             Repeater {
-              model: ["black", "theme", "own"]
+              model: ["black", "theme"]
               delegate: Button {
                 required property string modelData
-                width: (parent.width - 2 * parent.spacing) / 3
+                width: (parent.width - parent.spacing) / 2
                 title: panel.t("color." + modelData)
                 chosen: panel.choice === modelData
                 onClicked: panel.pickColor(modelData)
@@ -163,25 +173,34 @@ PanelWindow {
             }
           }
           Row {
-            visible: panel.choice === "own"
             width: parent.width
             spacing: Look.px(6)
             Repeater {
-              id: swatches
-              model: panel.now.swatches || []
+              // Keep focus on the same button when a sync returns a fresh list.
+              model: panel.colors.length
               delegate: Button {
-                required property string modelData
-                width: (parent.width - custom.width) / swatches.count - parent.spacing
-                title: modelData
-                swatch: modelData
-                chosen: panel.now.color === modelData
-                onClicked: panel.change("color", modelData)
+                required property int index
+                width: (parent.width - custom.width) / Math.max(1, panel.colors.length) - parent.spacing
+                title: panel.colors[index] || ""
+                swatch: title
+                chosen: panel.choice === "palette" && panel.now.color === title
+                onClicked: panel.pickColor(title)
               }
+            }
+            Button {
+              visible: !custom.visible
+              width: custom.width
+              title: panel.t("color.custom")
+              onClicked: panel.customize()
             }
             Field {
               id: custom
-              value: panel.choice === "own" ? panel.now.color : ""
-              onEntered: function(color) { panel.change("color", color) }
+              visible: panel.choice === "custom"
+              value: visible ? panel.now.color : ""
+              onEntered: function(color) {
+                panel.editing = true
+                panel.change("color", color)
+              }
             }
           }
         }
@@ -401,6 +420,7 @@ PanelWindow {
     id: field
     property string value
     signal entered(string color)
+    function edit() { input.forceActiveFocus() }
     function asColor(text) {
       return /^#?[0-9a-f]{6}$/i.test(text) ? "#" + text.slice(-6).toLowerCase() : ""
     }

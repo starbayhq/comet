@@ -6,22 +6,23 @@ time.sleep(0.8)
 picture("settings-theme")
 
 changes(click(82, 241)); assert settings()["color"] == "black"
-changes(click(194, 336)); assert settings()["shape"] == "sharp"
-changes(click(442, 336)); assert settings()["finish"] == "plain"
-changes(click(325, 336)); assert settings()["finish"] == "comet"
+changes(click(194, 374)); assert settings()["shape"] == "sharp"
+changes(click(442, 374)); assert settings()["finish"] == "plain"
+changes(click(325, 374)); assert settings()["finish"] == "comet"
 time.sleep(0.5); picture("settings-black")
-changes(click(423, 241)); assert settings()["color"] == status()["swatches"][0]
-time.sleep(0.5); picture("settings-own")
-changes(click(102, 279)); assert settings()["color"] == status()["swatches"][1]
+changes(click(38, 279)); assert settings()["color"] == status()["swatches"][0]
+changes(click(76, 279)); assert settings()["color"] == status()["swatches"][1]
+time.sleep(0.5); picture("settings-palette")
 # Replace the selected color with or without a #. A partial edit stays local.
 click(452, 279)()
 stays(lambda: sh("wtype F08"))
 assert settings()["color"] == status()["swatches"][1] and not status()["error"]
 changes(lambda: sh("wtype 080")); assert settings()["color"] == "#f08080"
 changes(lambda: sh("wtype -M ctrl -k a -m ctrl '#1a8F93'")); assert settings()["color"] == "#1a8f93"
-changes(click(256, 241)); assert settings()["color"] == "theme"
-changes(click(423, 241)); assert settings()["color"] == "#1a8f93"
-# The slider, which is lower now.
+changes(click(352, 241)); assert settings()["color"] == "theme"
+changes(click(452, 279)); assert settings()["color"] == "#1a8f93"
+picture("settings-custom")
+# The slider.
 card = layers()["comet-settings"]
 changes(lambda: pointer.drag((card["x"] + 75, card["y"] + 467), (card["x"] + 150, card["y"] + 467)))
 size = settings()["size"]
