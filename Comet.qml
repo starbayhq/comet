@@ -28,9 +28,11 @@ Item {
   readonly property bool ready: answer.shape !== undefined
   readonly property string problem: answer.error || ""
 
-  function change(settings) {
+  function change(settings, defer) {
     root.waiting = Object.assign({}, root.waiting, settings)
-    root.sync()
+    // A run of arrow keys can finish saving even after the card closes.
+    if (defer) soon.restart()
+    else root.sync()
   }
 
   // ---- one run at a time ------------------------------------------------------------

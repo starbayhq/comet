@@ -1,6 +1,9 @@
 # Change your cursor
 
-Open the settings with `comet settings`. Each change is saved and drawn at once.
+Open the settings with `comet settings`. Hover over a cursor in the preview to try it at its real size. Changes save automatically.
+
+- Under **Your own**, pick a swatch or enter six hex digits, with or without `#`. You can compare it with the other colors and come back to your pick while the panel is open.
+- Drag the **Size** slider or focus it with Tab. Left and Right change the size by one pixel. Home and End take you to 16 and 96. **Auto** follows your desktop size.
 
 ## Commands
 

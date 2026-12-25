@@ -26,6 +26,7 @@ Rectangle {
   }
   Accessible.role: Accessible.Button
   Accessible.name: title
+  Accessible.checkable: outlined
   Accessible.checked: chosen
   Accessible.onPressAction: button.clicked()
   FocusRing {}
@@ -39,6 +40,12 @@ Rectangle {
   border.width: chosen && (swatch || pictured) ? Look.px(2) : outlined ? 1 : 0
   border.color: chosen ? (swatch ? Look.foreground : Look.accent) : Util.alpha(Look.foreground, 0.15)
 
+  Label {
+    anchors.centerIn: parent
+    visible: !!button.swatch && button.chosen
+    color: Look.luminance(button.color) > 0.18 ? "black" : "white"
+    text: "✓"
+  }
   Image {
     id: picture
     anchors.horizontalCenter: parent.horizontalCenter

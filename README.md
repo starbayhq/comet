@@ -50,12 +50,14 @@ omarchy plugin add https://github.com/starbayhq/comet.git --enable
   <img src="docs/pictures/settings-light.png" width="520" alt="Comet’s settings. The color matches the theme, the shape is rounded, the arrow is two-tone and the size is 24 pixels.">
 </picture>
 
+Hover over any cursor in the preview to try it at your current size.
+
 | Setting | What you can choose |
 | --- | --- |
 | Color | Black and gray, the colors of your theme, or a color of your own |
 | Shape | Rounded or sharp |
 | Arrow | Two-tone, or plain |
-| Size | From 16 to 96 pixels |
+| Size | From 16 to 96 pixels, or Auto to follow your desktop |
 
 Each of them is also a command, such as `comet follow` or `comet shape
 sharp`. [All commands and the settings file →](docs/settings.md)

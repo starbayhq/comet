@@ -13,11 +13,17 @@ PanelWindow {
   required property var comet
   readonly property var now: comet.now
   readonly property string choice: now.color === "black" || now.color === "theme" ? now.color : "own"
+  property string ownColor: ""
   function t(key) { return panel.comet.t(key) }
-  function change(name, value) {
+  function change(name, value, defer) {
     var settings = {}
     settings[name] = value
-    if (JSON.stringify(panel.now[name]) !== JSON.stringify(value)) panel.comet.change(settings)
+    if (panel.now[name] !== value) panel.comet.change(settings, defer)
+  }
+  function pickColor(mode) {
+    if (choice === mode) return
+    if (choice === "own") ownColor = now.color
+    change("color", mode === "own" ? ownColor || now.swatches[0] || "#ffab73" : mode)
   }
   function close() { panel.comet.open = false }
   function picture(name) { return panel.comet.answer.pictures ? "file://" + panel.comet.answer.pictures + "/" + name + ".png" : "" }
@@ -106,9 +112,10 @@ PanelWindow {
         border.width: Style.spacing.hairline
         border.color: Look.line
         Image {
+          id: examples
           anchors.centerIn: parent
-          height: Look.px(48)
-          width: height * 7
+          height: Look.px(56)
+          width: height * samples.count
           fillMode: Image.PreserveAspectFit
           sourceSize.height: Math.round(height * Screen.devicePixelRatio)
           asynchronous: true
@@ -116,6 +123,22 @@ PanelWindow {
           source: panel.picture("cursors")
           Accessible.role: Accessible.Graphic
           Accessible.name: panel.t("preview")
+          // Try each cursor at its real size, in the order drawn by render.pictures.
+          Row {
+            anchors.fill: parent
+            Repeater {
+              id: samples
+              model: [Qt.ArrowCursor, Qt.PointingHandCursor, Qt.IBeamCursor, Qt.WaitCursor,
+                      Qt.SizeAllCursor, Qt.SizeFDiagCursor, Qt.DragCopyCursor]
+              delegate: MouseArea {
+                required property int modelData
+                width: examples.height
+                height: examples.height
+                acceptedButtons: Qt.NoButton
+                cursorShape: modelData
+              }
+            }
+          }
         }
       }
 
@@ -126,24 +149,29 @@ PanelWindow {
           width: parent.width
           spacing: Look.px(10)
           Row {
+            width: parent.width
             spacing: Look.px(6)
             Repeater {
               model: ["black", "theme", "own"]
               delegate: Button {
                 required property string modelData
+                width: (parent.width - 2 * parent.spacing) / 3
                 title: panel.t("color." + modelData)
                 chosen: panel.choice === modelData
-                onClicked: if (!chosen) panel.change("color", modelData !== "own" ? modelData : panel.now.swatches[0] || "#ffab73")
+                onClicked: panel.pickColor(modelData)
               }
             }
           }
           Row {
             visible: panel.choice === "own"
+            width: parent.width
             spacing: Look.px(6)
             Repeater {
+              id: swatches
               model: panel.now.swatches || []
               delegate: Button {
                 required property string modelData
+                width: (parent.width - custom.width) / swatches.count - parent.spacing
                 title: modelData
                 swatch: modelData
                 chosen: panel.now.color === modelData
@@ -151,6 +179,7 @@ PanelWindow {
               }
             }
             Field {
+              id: custom
               value: panel.choice === "own" ? panel.now.color : ""
               onEntered: function(color) { panel.change("color", color) }
             }
@@ -192,14 +221,25 @@ PanelWindow {
       Setting {
         label: panel.t("size")
         value: panel.t("pixels").arg(Commons.I18n.formatNumber(size.live))
-        Slider {
-          id: size
+        Row {
           width: parent.width
-          name: panel.t("size")
-          from: 16
-          to: 96
-          value: panel.now.size || panel.now.usual_size || 24
-          onPicked: function(size) { panel.change("size", size === panel.now.usual_size ? null : size) }
+          spacing: Look.px(12)
+          Slider {
+            id: size
+            width: parent.width - automatic.width - parent.spacing
+            height: automatic.height
+            name: panel.t("size")
+            from: 16
+            to: 96
+            value: panel.now.size || panel.now.usual_size || 24
+            onPicked: function(size, defer) { panel.change("size", size, defer) }
+          }
+          Button {
+            id: automatic
+            title: panel.t("size.auto")
+            chosen: panel.now.size === null
+            onClicked: panel.change("size", null)
+          }
         }
       }
     }
@@ -223,7 +263,7 @@ PanelWindow {
         size: Style.font.bodySmall
         elide: Text.ElideRight
         opacity: panel.comet.problem ? 1 : 0.6
-        text: panel.comet.problem || "Comet for Deck"
+        text: panel.comet.problem || (panel.now.on ? panel.t("preview.hint") : "Comet for Deck")
       }
       Button {
         id: done
@@ -295,7 +335,7 @@ PanelWindow {
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: toggle.flipped() }
   }
 
-  // Changes the cursor once it is let go.
+  // Drag locally until release. Keys update the value at once and share a redraw.
   component Slider: Item {
     id: slider
     property string name
@@ -303,17 +343,22 @@ PanelWindow {
     property int to
     property int value
     property int live: value
-    signal picked(int value)
-    onValueChanged: if (!drag.pressed && !rest.running) live = value
-    height: Look.px(20)
+    signal picked(int value, bool defer)
+    onValueChanged: if (!drag.pressed) live = value
     activeFocusOnTab: true
-    // The keys change it many times in a row.
-    Timer { id: rest; interval: 400; onTriggered: if (slider.live !== slider.value) slider.picked(slider.live) }
-    function step(by) { live = Math.max(from, Math.min(to, live + by)); rest.restart() }
+    function step(by) {
+      if (!drag.pressed) picked(Math.max(from, Math.min(to, value + by)), true)
+    }
     Keys.onLeftPressed: step(-1)
     Keys.onRightPressed: step(1)
+    Keys.onPressed: function(event) {
+      if (event.key === Qt.Key_Home) step(from - value)
+      else if (event.key === Qt.Key_End) step(to - value)
+      else return
+      event.accepted = true
+    }
     Accessible.role: Accessible.Slider
-    Accessible.name: name + " " + live
+    Accessible.name: name + " " + Commons.I18n.formatNumber(live)
     Accessible.onDecreaseAction: step(-1)
     Accessible.onIncreaseAction: step(1)
     Rectangle {
@@ -326,7 +371,7 @@ PanelWindow {
     }
     Rectangle {
       id: knob
-      x: (parent.width - width) * (slider.live - slider.from) / (slider.to - slider.from)
+      x: (parent.width - width) * Math.max(0, Math.min(1, (slider.live - slider.from) / (slider.to - slider.from)))
       anchors.verticalCenter: parent.verticalCenter
       width: Look.px(14)
       height: width
@@ -344,9 +389,9 @@ PanelWindow {
         var part = Math.max(0, Math.min(1, (event.x - knob.width / 2) / (width - knob.width)))
         slider.live = Math.round(slider.from + part * (slider.to - slider.from))
       }
-      onPressed: function(event) { follow(event) }
+      onPressed: function(event) { slider.forceActiveFocus(); follow(event) }
       onPositionChanged: function(event) { if (pressed) follow(event) }
-      onReleased: if (slider.live !== slider.value) slider.picked(slider.live)
+      onReleased: slider.picked(slider.live, false)
       onCanceled: slider.live = slider.value
     }
   }
@@ -356,14 +401,16 @@ PanelWindow {
     id: field
     property string value
     signal entered(string color)
-    onValueChanged: input.text = value
-    readonly property bool valid: /^#[0-9a-f]{6}$/i.test(input.text)
+    function asColor(text) {
+      return /^#?[0-9a-f]{6}$/i.test(text) ? "#" + text.slice(-6).toLowerCase() : ""
+    }
+    onValueChanged: if (asColor(input.text) !== value) input.text = value
     width: Look.px(92)
     height: Look.px(28)
     radius: Math.min(Style.cornerRadius, height / 2)
     color: Util.alpha(Look.foreground, 0.06)
     border.width: 1
-    border.color: !valid ? Commons.Color.urgent : input.activeFocus ? Look.accent : Util.alpha(Look.foreground, 0.15)
+    border.color: !asColor(input.text) ? Commons.Color.urgent : input.activeFocus ? Look.accent : Util.alpha(Look.foreground, 0.15)
     TextInput {
       id: input
       anchors.fill: parent
@@ -373,6 +420,7 @@ PanelWindow {
       clip: true
       maximumLength: 7
       activeFocusOnTab: true
+      HoverHandler { cursorShape: Qt.IBeamCursor }
       Accessible.role: Accessible.EditableText
       Accessible.name: panel.t("color.field")
       color: Look.foreground
@@ -380,7 +428,14 @@ PanelWindow {
       selectedTextColor: color
       font.family: Look.fontFamily
       font.pixelSize: Style.font.body
-      onTextEdited: if (field.valid) field.entered(text.toLowerCase())
+      onTextEdited: {
+        var next = field.asColor(text)
+        if (next) field.entered(next)
+      }
+      onActiveFocusChanged: {
+        if (activeFocus) Qt.callLater(input.selectAll)
+        else text = field.value
+      }
       Keys.onEscapePressed: panel.close()
     }
   }

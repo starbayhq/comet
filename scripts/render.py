@@ -117,8 +117,10 @@ def pictures(folder, shape, looks):
     folder.mkdir()
     cursors = {cursor.name: cursor for cursor in artwork.CURSORS}
     strip = cairo.ImageSurface(cairo.FORMAT_ARGB32, PICTURE * len(STRIP), PICTURE)
+    inset = PICTURE // 16
+    size = PICTURE - 2 * inset
     for index, name in enumerate(STRIP):
-        draw(artwork.paint(cursors[name], looks[0], shape, PICTURE)[0], PICTURE, strip, index * PICTURE)
+        draw(artwork.paint(cursors[name], looks[0], shape, size)[0], size, strip, index * PICTURE + inset, inset)
     write(folder / "cursors.png", png(strip))
     for kind in artwork.SHAPES:
         for finish, look in zip(("chosen", "comet", "plain"), looks):

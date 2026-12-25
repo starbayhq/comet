@@ -10,17 +10,31 @@ changes(click(194, 336)); assert settings()["shape"] == "sharp"
 changes(click(442, 336)); assert settings()["finish"] == "plain"
 changes(click(325, 336)); assert settings()["finish"] == "comet"
 time.sleep(0.5); picture("settings-black")
-changes(click(294, 241)); assert settings()["color"] == status()["swatches"][0]
+changes(click(423, 241)); assert settings()["color"] == status()["swatches"][0]
 time.sleep(0.5); picture("settings-own")
-changes(click(75, 279)); assert settings()["color"] == status()["swatches"][1]
+changes(click(102, 279)); assert settings()["color"] == status()["swatches"][1]
+# Replace the selected color with or without a #. A partial edit stays local.
+click(452, 279)()
+stays(lambda: sh("wtype F08"))
+assert settings()["color"] == status()["swatches"][1] and not status()["error"]
+changes(lambda: sh("wtype 080")); assert settings()["color"] == "#f08080"
+changes(lambda: sh("wtype -M ctrl -k a -m ctrl '#1a8F93'")); assert settings()["color"] == "#1a8f93"
+changes(click(256, 241)); assert settings()["color"] == "theme"
+changes(click(423, 241)); assert settings()["color"] == "#1a8f93"
 # The slider, which is lower now.
 card = layers()["comet-settings"]
 changes(lambda: pointer.drag((card["x"] + 75, card["y"] + 467), (card["x"] + 150, card["y"] + 467)))
 size = settings()["size"]
 assert 30 < size < 50 and cursor()[1] == size, size
+changes(click(475, 471)); assert settings()["size"] is None and cursor()[1] == 24
+# Closing immediately after a run of keys must still save the last size.
+changes(lambda: sh("wtype -k Home -k Right -k Right -k Escape"))
+until(lambda: "comet-settings" not in layers())
+assert settings()["size"] == 18 and cursor()[1] == 18
+sh("comet settings"); until(lambda: "comet-settings" in layers()); time.sleep(0.8)
 click(482, 30)(); restored(); assert settings()["on"] is False
 time.sleep(0.5); picture("settings-off")
-click(482, 30)(); ours(); assert cursor()[1] == size
+click(482, 30)(); ours(); assert cursor()[1] == 18
 # The keys reach everything too: the first Tab goes to the switch.
 sh("wtype -k Tab -k space"); restored(); sh("wtype -k space"); ours()
 sh("wtype -k Escape"); until(lambda: "comet-settings" not in layers())
