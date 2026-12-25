@@ -16,7 +16,7 @@ Comet draws your cursor and switches to it. To change it from a terminal too, ad
 ~/.config/omarchy/plugins/starbay.comet/bin/comet install
 ```
 
-Without the command, `omarchy-shell comet settings` opens the settings.
+If you already have a `comet` of your own there, it stays. Without the command, `omarchy-shell comet settings` opens the settings.
 
 Comet uses `python-gobject`, `python-cairo` and `librsvg`, which come with Omarchy.
 

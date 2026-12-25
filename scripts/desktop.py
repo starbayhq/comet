@@ -10,6 +10,7 @@ import fcntl
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import time
@@ -20,11 +21,12 @@ ABOUT = "The cursors of Comet for Deck"
 HOME = Path.home()
 # hyprcursor and libXcursor both look here, whatever XDG_DATA_HOME says.
 ICONS = HOME / ".local/share/icons"
-STAGING = ICONS / ".comet"
 # Apps that don't know which cursor to use take the one named "default".
 DEFAULT = ICONS / "default/index.theme"
 MARK = "# Made by Comet for Deck\n"
 STATE = HOME / ".local/state/comet"
+# Names the folder a theme is being built in, for as long as it is there.
+BUILDING = STATE / "building"
 SCHEMA = "org.gnome.desktop.interface"
 
 
@@ -123,17 +125,32 @@ def default_is_ours():
         return False
 
 
+def clear_building():
+    """Removes the folder of a run that ended or was cut off, and no other."""
+    try:
+        name = BUILDING.read_text().strip()
+    except (FileNotFoundError, UnicodeDecodeError):
+        return
+    if re.fullmatch(r"\.comet-[0-9a-f]{16}", name):
+        shutil.rmtree(ICONS / name, ignore_errors=True)
+    BUILDING.unlink()
+
+
 def publish(name, build):
     """Has a theme built out of sight, and only then moves it in place."""
-    shutil.rmtree(STAGING, ignore_errors=True)
+    clear_building()
+    staging = ICONS / f".comet-{secrets.token_hex(8)}"
+    # Named first, so that the next run finds it wherever this one is cut off.
+    write(BUILDING, staging.name + "\n")
     try:
-        build(STAGING / name)
+        staging.mkdir(parents=True)
+        build(staging / name)
         old = ICONS / name
         if old.is_dir():
-            old.rename(STAGING / "old")
-        (STAGING / name).rename(ICONS / name)
+            old.rename(staging / "old")
+        (staging / name).rename(ICONS / name)
     finally:
-        shutil.rmtree(STAGING, ignore_errors=True)
+        clear_building()
 
 
 def use(name, size, before):
@@ -179,7 +196,7 @@ def restore():
     # Before Hyprland switches, because it may choose from the themes it finds.
     for ours in themes():
         discard(ours)
-    shutil.rmtree(STAGING, ignore_errors=True)
+    clear_building()
     if default_is_ours():
         DEFAULT.unlink()
         if not any(DEFAULT.parent.iterdir()):

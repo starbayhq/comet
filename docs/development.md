@@ -23,7 +23,7 @@ How Comet is put together, and how to test it.
 
 - **Each theme has its own name**, because GTK remembers a cursor theme by name and wouldn’t notice new files.
 - **The last theme stays without its manifest.** An open app may still draw from it, and Hyprland must not find it. When Hyprland starts, it takes the first theme with a `manifest.hl`, so there is never more than one of Comet’s.
-- **A theme is built in `~/.local/share/icons/.comet`** and moved with one rename. That is the same file system, and nothing looks there.
+- **A theme is built in a new `~/.local/share/icons/.comet-…`** and moved with one rename. That is the same file system, and nothing looks there. Its random name is in `~/.local/state/comet/building` until it is gone, so a run that was cut off is cleaned up and a folder of yours never is.
 - **Images are PNGs with `resize_algorithm = none`.** Hyprland then gets the nearest size when it asks for one that isn’t there, or for size 0. Older versions crashed at login when they got no image.
 - **GTK’s setting is written by Comet.** Hyprland only does it for Xcursor themes, and sets it back to `default` each time it starts.
 - **The shell keeps the text of `scripts/desktop.py` in memory.** When Comet is removed, Omarchy deletes its folder, and that text still brings your cursor back.

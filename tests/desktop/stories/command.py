@@ -24,5 +24,5 @@ for wait in range(1, 40, 3):
     os.killpg(run.pid, 9); run.wait()
     assert cursor()[0].startswith("Comet-") and themes(), wait
 sh("comet apply"); assert ours() == black
-assert not (ICONS / ".comet").exists()
+assert not list(ICONS.glob(".comet*"))
 note("cut off")

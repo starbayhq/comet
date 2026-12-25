@@ -6,6 +6,7 @@
 - Hover over a preview to try the cursor at its real size. Choose **Auto** to use your desktop size again. Keyboard changes now save even if you close the panel straight away.
 - The busy cursor keeps a steady outline. Pointing is more precise across displays with different scales, and custom colors have at least 4.5 to 1 contrast against their edge.
 - Comet checks which themes it made before replacing or removing them. Other themes with similar names stay in place.
+- Drawing or removing the cursor no longer deletes a `~/.local/share/icons/.comet` folder of yours, and `comet install` keeps a `~/.local/bin/comet` link that leads somewhere else.
 
 ## 0.1.0
 

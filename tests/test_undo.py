@@ -157,6 +157,54 @@ class Undo(unittest.TestCase):
             self.assertEqual(other.read_text(), "name = Other\n")
             self.assertEqual(self.now(), ("Mine", "30"))
 
+    def test_a_folder_named_like_the_one_it_draws_in_is_kept(self):
+        own = self.write(".local/share/icons/.comet/mine.png", "mine")
+        for command in ("black",), ("shape", "sharp"), ("default",), ("on",):
+            self.comet(*command)
+            self.assertEqual(own.read_text(), "mine", command)
+        self.plugins()
+        self.leave()
+        self.assertEqual([file.name for file in self.icons.iterdir()], [".comet"])
+        self.assertEqual(own.read_text(), "mine")
+
+    def test_what_a_cut_off_run_left_is_removed_and_nothing_else(self):
+        building = ".local/state/comet/building"
+        for command in ("black", "default"):
+            left = self.write(".local/share/icons/.comet-0123456789abcdef/Comet-1/index.theme", "").parents[1]
+            self.write(building, left.name + "\n")
+            self.comet(command)
+            self.assertFalse(left.exists() or (self.home / building).exists(), command)
+        own = self.write(".local/share/icons/Mine/index.theme", "mine")
+        for name in "Mine", "../icons/Mine", ".comet-0123456789abcdef/../Mine", "":
+            self.write(building, name)
+            self.comet("black")
+            self.assertEqual(own.read_text(), "mine", name)
+
+    def test_install_replaces_only_a_link_to_comet(self):
+        self.write("bin/omarchy", "#!/bin/bash\n").chmod(0o755)
+        self.write("bin/omarchy-shell", """#!/bin/bash
+[[ $2 == ping ]] && echo ok || echo '[{"id": "starbay.comet"}]'
+""").chmod(0o755)
+        (self.home / ".config/omarchy/plugins/starbay.comet/manifest.json").unlink()
+        (self.home / ".config/omarchy/plugins/starbay.comet").rmdir()
+        command, ours = self.home / ".local/bin/comet", ROOT / "bin/comet"
+        command.parent.mkdir(parents=True)
+        self.write("copy/manifest.json", '{"id": "starbay.comet"}')
+        self.write("other/manifest.json", '{"id": "someone.comet"}')
+        for file in "copy/bin/comet", "other/bin/comet", "tool":
+            self.write(file, "")
+        for target, kept in (None, False), (ours, False), ("copy/bin/comet", False), ("moved/bin/comet", False), \
+                            ("other/bin/comet", True), ("tool", True), ("gone", True):
+            with self.subTest(target):
+                command.unlink(missing_ok=True)
+                if target:
+                    command.symlink_to(self.home / target)
+                said = self.comet("install")
+                self.assertEqual(command.readlink(), self.home / target if kept else ours)
+                self.assertEqual("Kept your own" in said, kept)
+                self.comet("uninstall")
+                self.assertEqual(command.is_symlink(), kept)
+
     def test_restore_still_works_if_the_theme_has_gone(self):
         self.comet("black")
         (self.icons / self.now()[0]).rename(self.home / "moved")

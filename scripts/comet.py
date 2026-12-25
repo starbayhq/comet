@@ -213,6 +213,19 @@ def links():
     return [path for path in PLUGINS.glob(ID + "*") if path.is_symlink() and path.resolve() == ROOT]
 
 
+def command_is_ours():
+    """Whether the link leads to a Comet: this one, another, or one that was moved."""
+    if not COMMAND.is_symlink():
+        return False
+    target = COMMAND.resolve()
+    if target.parts[-2:] != ("bin", "comet"):
+        return False
+    try:
+        return json.loads((target.parent.parent / "manifest.json").read_text())["id"] == ID
+    except (OSError, ValueError, KeyError, TypeError):
+        return not target.exists()
+
+
 def install():
     if not shell("shell", "listPlugins"):
         raise Problem("Omarchy's shell isn't running.")
@@ -225,13 +238,13 @@ def install():
         PLUGINS.mkdir(parents=True, exist_ok=True)
         plugin.symlink_to(ROOT)
         print(f"Linked {plugin} to {ROOT}")
-    if COMMAND.is_symlink() or not COMMAND.exists():
+    if command_is_ours() or not (COMMAND.exists() or COMMAND.is_symlink()):
         COMMAND.parent.mkdir(parents=True, exist_ok=True)
         COMMAND.unlink(missing_ok=True)
         COMMAND.symlink_to(ROOT / "bin/comet")
         print(f"Linked {COMMAND}")
     else:
-        print(f"Kept your own {COMMAND}")
+        print(f"Kept your own {COMMAND}. For this one, run {ROOT / 'bin/comet'}")
 
     shell("shell", "rescanPlugins")
     if not wait_for(lambda: f'"{ID}"' in shell("shell", "listPlugins")):
